@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Front Sidebar Demo – Reply Intelligence Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --front-bg: #1a1d23;
+    --front-sidebar: #13151a;
+    --front-panel: #1e2128;
+    --front-border: #2a2d35;
+    --front-border-light: #343840;
+    --front-text: #e2e4e9;
+    --front-muted: #7a7f8e;
+    --front-accent: #5b6af0;
+    --front-accent-hover: #6e7cf5;
+    --front-green: #2ecc71;
+    --front-red: #e74c3c;
+    --front-orange: #f39c12;
+    --front-yellow: #f1c40f;
+    --front-teal: #1abc9c;
+    --front-purple: #9b59b6;
+    --front-blue: #3498db;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #0e1014;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+  }
+
+  .demo-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: #4a4f5e;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .demo-label span {
+    color: var(--front-accent);
+  }
+
+  /* === FRONT APP SHELL === */
+  .front-shell {
+    width: 100%;
+    max-width: 1100px;
+    height: 680px;
+    background: var(--front-bg);
+    border-radius: 10px;
+    border: 1px solid var(--front-border);
+    display: flex;
+    overflow: hidden;
+    box-shadow: 0 40px 120px rgba(0,0,0,0.6);
+  }
+
+  /* Left nav */
+  .front-nav {
+    width: 56px;
+    background: var(--front-sidebar);
+    border-right: 1px solid var(--front-border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 0;
+    gap: 6px;
+  }
+
+  .nav-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--front-muted);
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .nav-icon:hover { background: var(--front-border); color: var(--front-text); }
+  .nav-icon.active { background: var(--front-accent); color: white; }
+  .nav-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #5b6af0, #9b59b6);
+    margin-top: auto;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: white;
+  }
+
+  /* Conversation list */
+  .front-list {
+    width: 280px;
+    border-right: 1px solid var(--front-border);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .list-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--front-border);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--front-text);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .list-header-count {
+    font-size: 11px;
+    background: var(--front-accent);
+    color: white;
+    border-radius: 10px;
+    padding: 1px 7px;
+    font-weight: 500;
+  }
+
+  .conv-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--front-border);
+    cursor: pointer;
+    transition: background 0.1s;
+    position: relative;
+  }
+
+  .conv-item:hover { background: var(--front-panel); }
+  .conv-item.active { background: rgba(91, 106, 240, 0.12); border-left: 2px solid var(--front-accent); }
+
+  .conv-from {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--front-text);
+    margin-bottom: 3px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .conv-time { font-size: 11px; color: var(--front-muted); font-weight: 400; }
+  .conv-subject { font-size: 12px; color: var(--front-muted); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .conv-preview { font-size: 11px; color: #4a4f5e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .conv-badge {
+    display: inline-block;
+    font-size: 9px;
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-top: 4px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+
+  /* Main thread area */
+  .front-thread {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .thread-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--front-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .thread-subject {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--front-text);
+  }
+
+  .thread-actions { display: flex; gap: 8px; }
+  .thread-btn {
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--front-border-light);
+    background: transparent;
+    color: var(--front-muted);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .thread-btn:hover { background: var(--front-border); color: var(--front-text); }
+  .thread-btn.primary { background: var(--front-accent); border-color: var(--front-accent); color: white; }
+  .thread-btn.primary:hover { background: var(--front-accent-hover); }
+
+  .thread-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .thread-body::-webkit-scrollbar { width: 4px; }
+  .thread-body::-webkit-scrollbar-track { background: transparent; }
+  .thread-body::-webkit-scrollbar-thumb { background: var(--front-border-light); border-radius: 2px; }
+
+  .email-msg {
+    background: var(--front-panel);
+    border: 1px solid var(--front-border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+
+  .msg-meta { display: flex; justify-content: space-between; margin-bottom: 10px; }
+  .msg-from { font-size: 13px; font-weight: 500; color: var(--front-text); }
+  .msg-to { font-size: 11px; color: var(--front-muted); margin-top: 2px; }
+  .msg-time-label { font-size: 11px; color: var(--front-muted); font-family: 'IBM Plex Mono', monospace; }
+  .msg-body { font-size: 13px; color: #b0b5c3; line-height: 1.6; }
+
+  .reply-all-warning {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.15s ease;
+  }
+
+  .reply-all-warning.visible { display: flex; }
+
+  .warning-modal {
+    background: #1e2128;
+    border: 1px solid var(--front-orange);
+    border-radius: 10px;
+    padding: 28px;
+    max-width: 400px;
+    width: 90%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  .warning-icon { font-size: 28px; margin-bottom: 12px; }
+  .warning-title { font-size: 15px; font-weight: 600; color: var(--front-text); margin-bottom: 8px; }
+  .warning-body { font-size: 13px; color: var(--front-muted); line-height: 1.5; margin-bottom: 20px; }
+  .warning-recipients {
+    background: rgba(243, 156, 18, 0.08);
+    border: 1px solid rgba(243, 156, 18, 0.2);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #b0b5c3;
+    margin-bottom: 20px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .warning-btns { display: flex; gap: 10px; justify-content: flex-end; }
+  .warning-cancel { padding: 8px 16px; border-radius: 6px; border: 1px solid var(--front-border-light); background: transparent; color: var(--front-muted); font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .warning-confirm { padding: 8px 16px; border-radius: 6px; border: none; background: var(--front-orange); color: white; font-size: 13px; cursor: pointer; font-weight: 500; font-family: 'DM Sans', sans-serif; }
+
+  /* === SIDEBAR PANEL === */
+  .front-sidebar-panel {
+    width: 280px;
+    border-left: 1px solid var(--front-border);
+    background: var(--front-sidebar);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--front-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--front-muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .panel-live {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    color: var(--front-green);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--front-green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .panel-body::-webkit-scrollbar { width: 3px; }
+  .panel-body::-webkit-scrollbar-thumb { background: var(--front-border-light); }
+
+  /* Lead card */
+  .lead-card {
+    background: var(--front-panel);
+    border: 1px solid var(--front-border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+
+  .lead-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .lead-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3498db, #1abc9c);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .lead-name { font-size: 13px; font-weight: 600; color: var(--front-text); }
+  .lead-title { font-size: 11px; color: var(--front-muted); }
+
+  .lead-meta { display: flex; flex-direction: column; gap: 4px; }
+  .lead-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+  }
+  .lead-key { color: var(--front-muted); }
+  .lead-val { color: var(--front-text); font-weight: 500; text-align: right; }
+  .lead-val.green { color: var(--front-green); }
+  .lead-val.orange { color: var(--front-orange); }
+
+  /* Reply-all banner */
+  .reply-all-banner {
+    background: rgba(243, 156, 18, 0.1);
+    border: 1px solid rgba(243, 156, 18, 0.35);
+    border-radius: 6px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--front-orange);
+    font-weight: 500;
+  }
+
+  .reply-all-icon { font-size: 14px; flex-shrink: 0; }
+
+  /* Section label */
+  .section-label {
+    font-size: 9px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: #3a3f50;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 0 2px;
+    margin-top: 2px;
+  }
+
+  /* Classification bars */
+  .classification-card {
+    background: var(--front-panel);
+    border: 1px solid var(--front-border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+
+  .top-class {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--front-border);
+  }
+
+  .top-class-label { font-size: 12px; font-weight: 600; color: var(--front-text); }
+  .top-class-score {
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--front-green);
+  }
+
+  .class-bars { display: flex; flex-direction: column; gap: 6px; }
+
+  .class-bar-row { display: flex; align-items: center; gap: 8px; }
+  .class-bar-name { font-size: 10px; color: var(--front-muted); width: 100px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .class-bar-track {
+    flex: 1;
+    height: 5px;
+    background: var(--front-border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .class-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 0%;
+  }
+  .class-bar-pct {
+    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--front-muted);
+    width: 28px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* Thread summary */
+  .summary-card {
+    background: var(--front-panel);
+    border: 1px solid var(--front-border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 12px;
+    color: #909bb0;
+    line-height: 1.55;
+  }
+
+  /* Action buttons */
+  .actions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .action-btn {
+    padding: 8px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--front-border-light);
+    background: var(--front-panel);
+    color: var(--front-text);
+    font-size: 11px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .action-btn:hover:not(:disabled) {
+    background: var(--front-border);
+    border-color: var(--front-border-light);
+    transform: translateY(-1px);
+  }
+
+  .action-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .action-btn.fired {
+    background: rgba(46, 204, 113, 0.1);
+    border-color: rgba(46, 204, 113, 0.3);
+    color: var(--front-green);
+  }
+
+  .action-btn.loading::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background: var(--front-accent);
+    animation: loadbar 0.8s ease-in-out forwards;
+  }
+
+  @keyframes loadbar {
+    from { width: 0%; }
+    to { width: 100%; }
+  }
+
+  .action-icon { font-size: 15px; }
+  .action-label { font-size: 10px; text-align: center; line-height: 1.2; }
+
+  .action-btn.full-width { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 8px; padding: 9px; }
+
+  /* Feedback strip */
+  .feedback-strip {
+    background: rgba(91, 106, 240, 0.06);
+    border: 1px solid rgba(91, 106, 240, 0.2);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 11px;
+    color: var(--front-muted);
+  }
+
+  .feedback-strip strong { color: var(--front-accent); display: block; margin-bottom: 4px; }
+
+  .feedback-btns { display: flex; gap: 6px; margin-top: 8px; }
+  .feedback-btn {
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--front-border-light);
+    background: transparent;
+    color: var(--front-muted);
+    font-size: 11px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .feedback-btn:hover { border-color: var(--front-accent); color: var(--front-accent); }
+  .feedback-btn.active { background: var(--front-accent); border-color: var(--front-accent); color: white; }
+
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1e2128;
+    border: 1px solid var(--front-border-light);
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 12px;
+    color: var(--front-text);
+    z-index: 2000;
+    opacity: 0;
+    transition: all 0.25s;
+    pointer-events: none;
+    font-family: 'IBM Plex Mono', monospace;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast.success { border-color: rgba(46,204,113,0.4); color: var(--front-green); }
+  .toast.warn { border-color: rgba(243,156,18,0.4); color: var(--front-orange); }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Responsive hint */
+  .demo-footer {
+    margin-top: 16px;
+    font-size: 11px;
+    color: #2a2f3e;
+    font-family: 'IBM Plex Mono', monospace;
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-label">
+  <span>Front App Framework</span> — Reply Intelligence Sidebar · Live Demo
+</div>
+
+<!-- FRONT APP SHELL -->
+<div class="front-shell">
+
+  <!-- Left nav -->
+  <div class="front-nav">
+    <div class="nav-icon active">✉</div>
+    <div class="nav-icon">📋</div>
+    <div class="nav-icon">📊</div>
+    <div class="nav-icon">⚙</div>
+    <div class="nav-avatar">RD</div>
+  </div>
+
+  <!-- Conversation list -->
+  <div class="front-list">
+    <div class="list-header">
+      Inbox
+      <span class="list-header-count">7</span>
+    </div>
+
+    <div class="conv-item active" onclick="selectConv(this, 0)">
+      <div class="conv-from">Marcus Webb <span class="conv-time">2m ago</span></div>
+      <div class="conv-subject">Re: Streamlining your Q1 outreach</div>
+      <div class="conv-preview">Yeah this is actually interesting timing...</div>
+      <span class="conv-badge" style="background:rgba(46,204,113,0.12);color:#2ecc71">Interested</span>
+    </div>
+
+    <div class="conv-item" onclick="selectConv(this, 1)">
+      <div class="conv-from">Priya Nair <span class="conv-time">14m ago</span></div>
+      <div class="conv-subject">Re: Quick question for you</div>
+      <div class="conv-preview">Please remove me from your list</div>
+      <span class="conv-badge" style="background:rgba(231,76,60,0.12);color:#e74c3c">Unsubscribe</span>
+    </div>
+
+    <div class="conv-item" onclick="selectConv(this, 2)">
+      <div class="conv-from">Tom Okafor <span class="conv-time">41m ago</span></div>
+      <div class="conv-subject">Re: Partnership opportunity</div>
+      <div class="conv-preview">Out of office until March 3rd...</div>
+      <span class="conv-badge" style="background:rgba(52,152,219,0.12);color:#3498db">Auto-Reply</span>
+    </div>
+
+    <div class="conv-item" onclick="selectConv(this, 3)">
+      <div class="conv-from">Dana Liu <span class="conv-time">1h ago</span></div>
+      <div class="conv-subject">Re: Thought this might help</div>
+      <div class="conv-preview">Can you send me a deck? We meet Thursdays...</div>
+      <span class="conv-badge" style="background:rgba(155,89,182,0.12);color:#9b59b6">More Info</span>
+    </div>
+
+    <div class="conv-item" onclick="selectConv(this, 4)">
+      <div class="conv-from">Brett Simmons <span class="conv-time">2h ago</span></div>
+      <div class="conv-subject">Re: Scaling your reply ops</div>
+      <div class="conv-preview">Sounds good, let's connect</div>
+      <span class="conv-badge" style="background:rgba(241,196,15,0.12);color:#f1c40f">Ghost Yes</span>
+    </div>
+  </div>
+
+  <!-- Thread area -->
+  <div class="front-thread">
+    <div class="thread-header">
+      <div>
+        <div class="thread-subject" id="thread-subject">Re: Streamlining your Q1 outreach</div>
+        <div style="font-size:11px;color:var(--front-muted);margin-top:3px" id="thread-participants">Marcus Webb → you, sarah@company.io, ops@company.io</div>
+      </div>
+      <div class="thread-actions">
+        <button class="thread-btn" onclick="triggerReplyAll()">Reply All</button>
+        <button class="thread-btn">Forward</button>
+        <button class="thread-btn primary">Reply</button>
+      </div>
+    </div>
+
+    <div class="thread-body" id="thread-body">
+      <!-- populated by JS -->
+    </div>
+  </div>
+
+  <!-- SIDEBAR PANEL (the deliverable) -->
+  <div class="front-sidebar-panel">
+    <div class="panel-header">
+      <span class="panel-title">AI Intel</span>
+      <span class="panel-live"><span class="live-dot"></span>live</span>
+    </div>
+
+    <div class="panel-body" id="panel-body">
+      <!-- populated by JS -->
+    </div>
+  </div>
+</div>
+
+<div class="demo-footer">
+  click conversations to switch context · click action buttons to fire webhooks · try "Reply All"
+</div>
+
+<!-- Reply-All Modal -->
+<div class="reply-all-warning" id="replyAllModal">
+  <div class="warning-modal">
+    <div class="warning-icon">⚠️</div>
+    <div class="warning-title">Reply All Detected</div>
+    <div class="warning-body">This thread has multiple recipients. Your reply will go to everyone listed below — not just the lead.</div>
+    <div class="warning-recipients" id="modal-recipients"></div>
+    <div class="warning-btns">
+      <button class="warning-cancel" onclick="closeReplyAllModal()">Cancel</butto
