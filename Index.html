@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Front Sidebar Demo – Reply Intelligence Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --front-bg: #1a1d23;
+    --front-sidebar: #13151a;
+    --front-panel: #1e2128;
+    --front-border: #2a2d35;
+    --front-border-light: #343840;
+    --front-text: #e2e4e9;
+    --front-muted: #7a7f8e;
+    --front-accent: #5b6af0;
+    --front-accent-hover: #6e7cf5;
+    --front-green: #2ecc71;
+    --front-red: #e74c3c;
+    --front-orange: #f39c12;
+    --front-yellow: #f1c40f;
+    --front-teal: #1abc9c;
+    --front-purple: #9b59b6;
+    --front-blue: #3498db;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #0e1014;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+  }
+
+  .demo-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: #4a4f5e;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .demo-label span {
+    color: var(--front-accent);
+  }
+
+  /* === FRONT APP SHELL === */
+  .front-shell {
+    width: 100%;
+    max-width: 1100px;
+    height: 680px;
+    background: var(--front-bg);
+    border-radius: 10px;
+    border: 1px solid var(--front-border);
+    display: flex;
+    overflow: hidden;
+    box-shadow: 0 40px 120px rgba(0,0,0,0.6);
+  }
+
+  /* Left nav */
+  .front-nav {
+    width: 56px;
+    background: var(--front-sidebar);
+    border-right: 1px solid var(--front-border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 0;
+    gap: 6px;
+  }
+
+  .nav-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--front-muted);
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .nav-icon:hover { background: var(--front-border); color: var(--front-text); }
+  .nav-icon.active { background: var(--front-accent); color: white; }
+  .nav-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #5b6af0, #9b59b6);
+    margin-top: auto;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: white;
+  }
+
+  /* Conversation list */
+  .front-list {
+    width: 280px;
+    border-right: 1px solid var(--front-border);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .list-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--front-border);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--front-text);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .list-header-count {
+    font-size: 11px;
+    background: var(--front-accent);
+    color: white;
+    border-radius: 10px;
+    padding: 1px 7px;
+    font-weight: 500;
+  }
+
+  .conv-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--front-border);
+    cursor: pointer;
+    transition: background 0.1s;
+    position: relative;
+  }
+
+  .conv-item:hover { background: var(--front-panel); }
+  .conv-item.active { background: rgba(91, 106, 240, 0.12); border-left: 2px solid var(--front-accent); }
+
+  .conv-from {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--front-text);
+    margin-bottom: 3px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .conv-time { font-size: 11px; color: var(--front-muted); font-weight: 400; }
+  .conv-subject { font-size: 12px; color: var(--front-muted); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .conv-preview { font-size: 11px; color: #4a4f5e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .conv-badge {
+    display: inline-block;
+    font-size: 9px;
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-top: 4px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+
+  /* Main thread area */
+  .front-thread {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .thread-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--front-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .thread-subject {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--front-text);
+  }
+
+  .thread-actions { display: flex; gap: 8px; }
+  .thread-btn {
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--front-border-light);
+    background: transparent;
+    color: var(--front-muted);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .thread-btn:hover { background: var(--front-border); color: var(--front-text); }
+  .thread-btn.primary { background: var(--front-accent); border-color: var(--front-accent); color: white; }
+  .thread-btn.primary:hover { background: var(--front-accent-hover); }
+
+  .thread-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .thread-body::-webkit-scrollbar { width: 4px; }
+  .thread-body::-webkit-scrollbar-track { background: transparent; }
+  .thread-body::-webkit-scrollbar-thumb { background: var(--front-border-light); border-radius: 2px; }
+
+  .email-msg {
+    background: var(--front-panel);
+    border: 1px solid var(--front-border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+
+  .msg-meta { display: flex; justify-content: space-between; margin-bottom: 10px; }
+  .msg-from { font-size: 13px; font-weight: 500; color: var(--front-text); }
+  .msg-to { font-size: 11px; color: var(--front-muted); margin-top: 2px; }
+  .msg-time-label { font-size: 11px; color: var(--front-muted); font-family: 'IBM Plex Mono', monospace; }
+  .msg-body { font-size: 13px; color: #b0b5c3; line-height: 1.6; }
+
+  .reply-all-warning {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.15s ease;
+  }
+
+  .reply-all-warning.visible { display: flex; }
+
+  .warning-modal {
+    background: #1e2128;
+    border: 1px solid var(--front-orange);
+    border-radius: 10px;
+    padding: 28px;
+    max-width: 400px;
+    width: 90%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  .warning-icon { font-size: 28px; margin-bottom: 12px; }
+  .warning-title { font-size: 15px; font-weight: 600; color: var(--front-text); margin-bottom: 8px; }
+  .warning-body { font-size: 13px; color: var(--front-muted); line-height: 1.5; margin-bottom: 20px; }
+  .warning-recipients {
+    background: rgba(243, 156, 18, 0.08);
+    border: 1px solid rgba(243, 156, 18, 0.2);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #b0b5c3;
+    margin-bottom: 20px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .warning-btns { display: flex; gap: 10px; justify-content: flex-end; }
+  .warning-cancel { padding: 8px 16px; border-radius: 6px; border: 1px solid var(--front-border-light); background: transparent; color: var(--front-muted); font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .warning-confirm { padding: 8px 16px; border-radius: 6px; border: none; background: var(--front-orange); color: white; font-size: 13px; cursor: pointer; font-weight: 500; font-family: 'DM Sans', sans-serif; }
+
+  /* === SIDEBAR PANEL === */
+  .front-sidebar-panel {
+    width: 280px;
+    border-left: 1px solid var(--front-border);
+    background: var(--front-sidebar);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--front-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--front-muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .panel-live {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    color: var(--front-green);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--front-green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .panel-body::-webkit-scrollbar { width: 3px; }
+  .panel-body::-webkit-scrollbar-thumb { background: var(--front-border-light); }
+
+  /* Lead card */
+  .lead-card {
+    background: var(--front-panel);
+    border: 1px solid var(--front-border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+
+  .lead-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .lead-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3498db, #1abc9c);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .lead-name { font-size: 13px; font-weight: 600; color: var(--front-text); }
+  .lead-title { font-size: 11px; color: var(--front-muted); }
+
+  .lead-meta { display: flex; flex-direction: column; gap: 4px; }
+  .lead-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+  }
+  .lead-key { color: var(--front-muted); }
+  .lead-val { color: var(--front-text); font-weight: 500; text-align: right; }
+  .lead-val.green { color: var(--front-green); }
+  .lead-val.orange { color: var(--front-orange); }
+
+  /* Reply-all banner */
+  .reply-all-banner {
+    background: rgba(243, 156, 18, 0.1);
+    border: 1px solid rgba(243, 156, 18, 0.35);
+    border-radius: 6px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--front-orange);
+    font-weight: 500;
+  }
+
+  .reply-all-icon { font-size: 14px; flex-shrink: 0; }
+
+  /* Section label */
+  .section-label {
+    font-size: 9px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: #3a3f50;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 0 2px;
+    margin-top: 2px;
+  }
+
+  /* Classification bars */
+  .classification-card {
+    background: var(--front-panel);
+    border: 1px solid var(--front-border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+
+  .top-class {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--front-border);
+  }
+
+  .top-class-label { font-size: 12px; font-weight: 600; color: var(--front-text); }
+  .top-class-score {
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--front-green);
+  }
+
+  .class-bars { display: flex; flex-direction: column; gap: 6px; }
+
+  .class-bar-row { display: flex; align-items: center; gap: 8px; }
+  .class-bar-name { font-size: 10px; color: var(--front-muted); width: 100px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .class-bar-track {
+    flex: 1;
+    height: 5px;
+    background: var(--front-border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .class-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 0%;
+  }
+  .class-bar-pct {
+    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--front-muted);
+    width: 28px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* Thread summary */
+  .summary-card {
+    background: var(--front-panel);
+    border: 1px solid var(--front-border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 12px;
+    color: #909bb0;
+    line-height: 1.55;
+  }
+
+  /* Action buttons */
+  .actions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .action-btn {
+    padding: 8px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--front-border-light);
+    background: var(--front-panel);
+    color: var(--front-text);
+    font-size: 11px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .action-btn:hover:not(:disabled) {
+    background: var(--front-border);
+    border-color: var(--front-border-light);
+    transform: translateY(-1px);
+  }
+
+  .action-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .action-btn.fired {
+    background: rgba(46, 204, 113, 0.1);
+    border-color: rgba(46, 204, 113, 0.3);
+    color: var(--front-green);
+  }
+
+  .action-btn.loading::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background: var(--front-accent);
+    animation: loadbar 0.8s ease-in-out forwards;
+  }
+
+  @keyframes loadbar {
+    from { width: 0%; }
+    to { width: 100%; }
+  }
+
+  .action-icon { font-size: 15px; }
+  .action-label { font-size: 10px; text-align: center; line-height: 1.2; }
+
+  .action-btn.full-width { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 8px; padding: 9px; }
+
+  /* Feedback strip */
+  .feedback-strip {
+    background: rgba(91, 106, 240, 0.06);
+    border: 1px solid rgba(91, 106, 240, 0.2);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 11px;
+    color: var(--front-muted);
+  }
+
+  .feedback-strip strong { color: var(--front-accent); display: block; margin-bottom: 4px; }
+
+  .feedback-btns { display: flex; gap: 6px; margin-top: 8px; }
+  .feedback-btn {
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--front-border-light);
+    background: transparent;
+    color: var(--front-muted);
+    font-size: 11px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .feedback-btn:hover { border-color: var(--front-accent); color: var(--front-accent); }
+  .feedback-btn.active { background: var(--front-accent); border-color: var(--front-accent); color: white; }
+
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1e2128;
+    border: 1px solid var(--front-border-light);
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 12px;
+    color: var(--front-text);
+    z-index: 2000;
+    opacity: 0;
+    transition: all 0.25s;
+    pointer-events: none;
+    font-family: 'IBM Plex Mono', monospace;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast.success { border-color: rgba(46,204,113,0.4); color: var(--front-green); }
+  .toast.warn { border-color: rgba(243,156,18,0.4); color: var(--front-orange); }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Responsive hint */
+  .demo-footer {
+    margin-top: 16px;
+    font-size: 11px;
+    color: #2a2f3e;
+    font-family: 'IBM Plex Mono', monospace;
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-label">
+  <span>Front App Framework</span> — Reply Intelligence Sidebar · Live Demo
+</div>
+
+<!-- FRONT APP SHELL -->
+<div class="front-shell">
+
+  <!-- Left nav -->
+  <div class="front-nav">
+    <div class="nav-icon active">✉</div>
+    <div class="nav-icon">📋</div>
+    <div class="nav-icon">📊</div>
+    <div class="nav-icon">⚙</div>
+    <div class="nav-avatar">RD</div>
+  </div>
+
+  <!-- Conversation list -->
+  <div class="front-list">
+    <div class="list-header">
+      Inbox
+      <span class="list-header-count">7</span>
+    </div>
+
+    <div class="conv-item active" onclick="selectConv(this, 0)">
+      <div class="conv-from">Marcus Webb <span class="conv-time">2m ago</span></div>
+      <div class="conv-subject">Re: Streamlining your Q1 outreach</div>
+      <div class="conv-preview">Yeah this is actually interesting timing...</div>
+      <span class="conv-badge" style="background:rgba(46,204,113,0.12);color:#2ecc71">Interested</span>
+    </div>
+
+    <div class="conv-item" onclick="selectConv(this, 1)">
+      <div class="conv-from">Priya Nair <span class="conv-time">14m ago</span></div>
+      <div class="conv-subject">Re: Quick question for you</div>
+      <div class="conv-preview">Please remove me from your list</div>
+      <span class="conv-badge" style="background:rgba(231,76,60,0.12);color:#e74c3c">Unsubscribe</span>
+    </div>
+
+    <div class="conv-item" onclick="selectConv(this, 2)">
+      <div class="conv-from">Tom Okafor <span class="conv-time">41m ago</span></div>
+      <div class="conv-subject">Re: Partnership opportunity</div>
+      <div class="conv-preview">Out of office until March 3rd...</div>
+      <span class="conv-badge" style="background:rgba(52,152,219,0.12);color:#3498db">Auto-Reply</span>
+    </div>
+
+    <div class="conv-item" onclick="selectConv(this, 3)">
+      <div class="conv-from">Dana Liu <span class="conv-time">1h ago</span></div>
+      <div class="conv-subject">Re: Thought this might help</div>
+      <div class="conv-preview">Can you send me a deck? We meet Thursdays...</div>
+      <span class="conv-badge" style="background:rgba(155,89,182,0.12);color:#9b59b6">More Info</span>
+    </div>
+
+    <div class="conv-item" onclick="selectConv(this, 4)">
+      <div class="conv-from">Brett Simmons <span class="conv-time">2h ago</span></div>
+      <div class="conv-subject">Re: Scaling your reply ops</div>
+      <div class="conv-preview">Sounds good, let's connect</div>
+      <span class="conv-badge" style="background:rgba(241,196,15,0.12);color:#f1c40f">Ghost Yes</span>
+    </div>
+  </div>
+
+  <!-- Thread area -->
+  <div class="front-thread">
+    <div class="thread-header">
+      <div>
+        <div class="thread-subject" id="thread-subject">Re: Streamlining your Q1 outreach</div>
+        <div style="font-size:11px;color:var(--front-muted);margin-top:3px" id="thread-participants">Marcus Webb → you, sarah@company.io, ops@company.io</div>
+      </div>
+      <div class="thread-actions">
+        <button class="thread-btn" onclick="triggerReplyAll()">Reply All</button>
+        <button class="thread-btn">Forward</button>
+        <button class="thread-btn primary">Reply</button>
+      </div>
+    </div>
+
+    <div class="thread-body" id="thread-body">
+      <!-- populated by JS -->
+    </div>
+  </div>
+
+  <!-- SIDEBAR PANEL (the deliverable) -->
+  <div class="front-sidebar-panel">
+    <div class="panel-header">
+      <span class="panel-title">AI Intel</span>
+      <span class="panel-live"><span class="live-dot"></span>live</span>
+    </div>
+
+    <div class="panel-body" id="panel-body">
+      <!-- populated by JS -->
+    </div>
+  </div>
+</div>
+
+<div class="demo-footer">
+  click conversations to switch context · click action buttons to fire webhooks · try "Reply All"
+</div>
+
+<!-- Reply-All Modal -->
+<div class="reply-all-warning" id="replyAllModal">
+  <div class="warning-modal">
+    <div class="warning-icon">⚠️</div>
+    <div class="warning-title">Reply All Detected</div>
+    <div class="warning-body">This thread has multiple recipients. Your reply will go to everyone listed below — not just the lead.</div>
+    <div class="warning-recipients" id="modal-recipients"></div>
+    <div class="warning-btns">
+      <button class="warning-cancel" onclick="closeReplyAllModal()">Cancel</button>
+      <button class="warning-confirm" onclick="closeReplyAllModal()">Send to All Anyway</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const LEADS = [
+  {
+    name: "Marcus Webb",
+    initials: "MW",
+    avatarGradient: "linear-gradient(135deg, #3498db, #1abc9c)",
+    title: "VP Operations · Acme Corp",
+    email: "marcus@acmecorp.io",
+    domain: "acmecorp.io",
+    touchpoints: "3",
+    lastOutreach: "Feb 19",
+    sequence: "Q1 Enterprise",
+    status: "Active",
+    statusColor: "green",
+    replyAll: true,
+    participants: ["you", "sarah@company.io", "ops@company.io"],
+    subject: "Re: Streamlining your Q1 outreach",
+    participantDisplay: "Marcus Webb → you, sarah@company.io, ops@company.io",
+    messages: [
+      {
+        from: "You", to: "marcus@acmecorp.io", time: "Feb 19, 10:14 AM",
+        body: "Hi Marcus, curious if you've been dealing with the reply-management bottleneck that most VP-Ops folks hit once outreach volume scales past ~1,500/week. Happy to share what we've seen work."
+      },
+      {
+        from: "Marcus Webb", to: "you, sarah@company.io, ops@company.io", time: "Today, 9:03 AM",
+        body: "Yeah this is actually interesting timing — we've been talking internally about exactly this problem. Loop in Sarah and ops team, let's find 30 mins this week.\n\nWhat does your onboarding look like?"
+      }
+    ],
+    aiSummary: "Lead is expressing genuine interest and has proactively looped in two additional stakeholders. Asking about onboarding — strong buying signal. Recommend scheduling a demo call.",
+    topClass: "Interested / Positive",
+    topScore: 89,
+    classifications: [
+      { label: "Interested / Positive", score: 89, color: "#2ecc71" },
+      { label: "Request More Info", score: 61, color: "#9b59b6" },
+      { label: "Scheduling Request", score: 44, color: "#3498db" },
+      { label: "Ghost Yes", score: 12, color: "#f1c40f" },
+      { label: "Not Interested", score: 4, color: "#e74c3c" },
+      { label: "Referral / Forward", score: 3, color: "#1abc9c" },
+      { label: "Unsubscribe", score: 1, color: "#e74c3c" },
+      { label: "Auto-Reply / OOO", score: 1, color: "#7f8c8d" },
+      { label: "Bounce / Wrong Person", score: 0, color: "#7f8c8d" }
+    ]
+  },
+  {
+    name: "Priya Nair",
+    initials: "PN",
+    avatarGradient: "linear-gradient(135deg, #e74c3c, #f39c12)",
+    title: "Marketing Manager · Vertex Co",
+    email: "priya@vertexco.com",
+    domain: "vertexco.com",
+    touchpoints: "1",
+    lastOutreach: "Feb 20",
+    sequence: "Cold Intro",
+    status: "Unsubscribed",
+    statusColor: "orange",
+    replyAll: false,
+    participants: ["you"],
+    subject: "Re: Quick question for you",
+    participantDisplay: "Priya Nair → you",
+    messages: [
+      {
+        from: "You", to: "priya@vertexco.com", time: "Feb 20, 2:30 PM",
+        body: "Hi Priya, quick question — how are you currently handling inbound replies to your cold outreach? We work with a few teams at similar-stage companies."
+      },
+      {
+        from: "Priya Nair", to: "you", time: "Today, 8:51 AM",
+        body: "Please remove me from your list. Not interested."
+      }
+    ],
+    aiSummary: "Explicit unsubscribe request. No further outreach. Mark contact as suppressed in Instantly and update Airtable status. No response required.",
+    topClass: "Unsubscribe Request",
+    topScore: 98,
+    classifications: [
+      { label: "Unsubscribe", score: 98, color: "#e74c3c" },
+      { label: "Not Interested", score: 72, color: "#e74c3c" },
+      { label: "Interested / Positive", score: 2, color: "#2ecc71" },
+      { label: "Request More Info", score: 1, color: "#9b59b6" },
+      { label: "Scheduling Request", score: 0, color: "#3498db" },
+      { label: "Ghost Yes", score: 0, color: "#f1c40f" },
+      { label: "Referral / Forward", score: 0, color: "#1abc9c" },
+      { label: "Auto-Reply / OOO", score: 0, color: "#7f8c8d" },
+      { label: "Bounce / Wrong Person", score: 0, color: "#7f8c8d" }
+    ]
+  },
+  {
+    name: "Tom Okafor",
+    initials: "TO",
+    avatarGradient: "linear-gradient(135deg, #3498db, #5b6af0)",
+    title: "CTO · Meridian Labs",
+    email: "tom@meridianlabs.io",
+    domain: "meridianlabs.io",
+    touchpoints: "2",
+    lastOutreach: "Feb 18",
+    sequence: "Tech Leaders",
+    status: "Active",
+    statusColor: "green",
+    replyAll: false,
+    participants: ["you"],
+    subject: "Re: Partnership opportunity",
+    participantDisplay: "Tom Okafor → you",
+    messages: [
+      {
+        from: "You", to: "tom@meridianlabs.io", time: "Feb 18, 11:00 AM",
+        body: "Tom, reaching out to explore whether there's a fit between what we're building for reply automation and what Meridian runs at scale. Would love 20 minutes."
+      },
+      {
+        from: "Meridian Labs Auto-Reply", to: "you", time: "Feb 18, 11:01 AM",
+        body: "Thanks for reaching out. Tom is out of office until March 3rd and will have limited email access. For urgent matters please contact admin@meridianlabs.io."
+      }
+    ],
+    aiSummary: "Automated out-of-office reply. No human has read the email yet. Reschedule follow-up nudge for March 4th. No action needed now.",
+    topClass: "Auto-Reply / OOO",
+    topScore: 97,
+    classifications: [
+      { label: "Auto-Reply / OOO", score: 97, color: "#7f8c8d" },
+      { label: "Bounce / Wrong Person", score: 8, color: "#7f8c8d" },
+      { label: "Not Interested", score: 2, color: "#e74c3c" },
+      { label: "Interested / Positive", score: 1, color: "#2ecc71" },
+      { label: "Request More Info", score: 0, color: "#9b59b6" },
+      { label: "Scheduling Request", score: 0, color: "#3498db" },
+      { label: "Ghost Yes", score: 0, color: "#f1c40f" },
+      { label: "Referral / Forward", score: 0, color: "#1abc9c" },
+      { label: "Unsubscribe", score: 0, color: "#e74c3c" }
+    ]
+  },
+  {
+    name: "Dana Liu",
+    initials: "DL",
+    avatarGradient: "linear-gradient(135deg, #9b59b6, #3498db)",
+    title: "Head of RevOps · Stackline",
+    email: "dana@stackline.com",
+    domain: "stackline.com",
+    touchpoints: "4",
+    lastOutreach: "Feb 17",
+    sequence: "RevOps Series",
+    status: "Active",
+    statusColor: "green",
+    replyAll: false,
+    participants: ["you"],
+    subject: "Re: Thought this might help",
+    participantDisplay: "Dana Liu → you",
+    messages: [
+      {
+        from: "You", to: "dana@stackline.com", time: "Feb 17, 9:45 AM",
+        body: "Dana, I think what we've built could meaningfully reduce the ops overhead your team carries managing inbound at scale. Would love to show you a quick walkthrough."
+      },
+      {
+        from: "Dana Liu", to: "you", time: "Today, 8:12 AM",
+        body: "This could be relevant. Can you send over a deck or one-pager first? We have a standing vendor review on Thursdays, so if there's a fit I'd want to bring it there."
+      }
+    ],
+    aiSummary: "Warm reply requesting materials before a Thursday vendor review. High intent signal. Recommend sending a tailored one-pager today and following up to confirm receipt before Thursday.",
+    topClass: "Request More Info",
+    topScore: 84,
+    classifications: [
+      { label: "Request More Info", score: 84, color: "#9b59b6" },
+      { label: "Interested / Positive", score: 71, color: "#2ecc71" },
+      { label: "Scheduling Request", score: 55, color: "#3498db" },
+      { label: "Ghost Yes", score: 18, color: "#f1c40f" },
+      { label: "Not Interested", score: 3, color: "#e74c3c" },
+      { label: "Referral / Forward", score: 2, color: "#1abc9c" },
+      { label: "Unsubscribe", score: 0, color: "#e74c3c" },
+      { label: "Auto-Reply / OOO", score: 0, color: "#7f8c8d" },
+      { label: "Bounce / Wrong Person", score: 0, color: "#7f8c8d" }
+    ]
+  },
+  {
+    name: "Brett Simmons",
+    initials: "BS",
+    avatarGradient: "linear-gradient(135deg, #f1c40f, #f39c12)",
+    title: "CEO · Foundry Digital",
+    email: "brett@foundrydigital.co",
+    domain: "foundrydigital.co",
+    touchpoints: "5",
+    lastOutreach: "Feb 16",
+    sequence: "CEO Sequence",
+    status: "Active",
+    statusColor: "green",
+    replyAll: false,
+    participants: ["you"],
+    subject: "Re: Scaling your reply ops",
+    participantDisplay: "Brett Simmons → you",
+    messages: [
+      {
+        from: "You", to: "brett@foundrydigital.co", time: "Feb 16, 8:00 AM",
+        body: "Brett, this is the 5th touch — I'll keep it short. We help teams like yours cut reply management overhead by 60%. Worth 15 minutes?"
+      },
+      {
+        from: "Brett Simmons", to: "you", time: "Today, 7:58 AM",
+        body: "Sounds good, let's connect."
+      }
+    ],
+    aiSummary: "Classic Ghost Yes pattern — vague positive reply with no concrete next step offered after 5 touches. High risk of going cold. Recommend responding immediately with a specific calendar link and a direct ask.",
+    topClass: "Ghost Yes",
+    topScore: 76,
+    classifications: [
+      { label: "Ghost Yes", score: 76, color: "#f1c40f" },
+      { label: "Interested / Positive", score: 58, color: "#2ecc71" },
+      { label: "Scheduling Request", score: 31, color: "#3498db" },
+      { label: "Not Interested", score: 9, color: "#e74c3c" },
+      { label: "Request More Info", score: 5, color: "#9b59b6" },
+      { label: "Referral / Forward", score: 2, color: "#1abc9c" },
+      { label: "Unsubscribe", score: 1, color: "#e74c3c" },
+      { label: "Auto-Reply / OOO", score: 0, color: "#7f8c8d" },
+      { label: "Bounce / Wrong Person", score: 0, color: "#7f8c8d" }
+    ]
+  }
+];
+
+const ACTIONS = [
+  { id: 'interested',    icon: '✅', label: 'Mark Interested',  webhook: 'classify_interested' },
+  { id: 'not_interested',icon: '❌', label: 'Not Interested',   webhook: 'classify_not_interested' },
+  { id: 'schedule',      icon: '📅', label: 'Send Cal Link',    webhook: 'send_calendar' },
+  { id: 'more_info',     icon: '📎', label: 'Send Deck',        webhook: 'send_deck' },
+  { id: 'unsubscribe',   icon: '🚫', label: 'Unsubscribe',      webhook: 'suppress_contact' },
+  { id: 'ghost_yes',     icon: '👻', label: 'Flag Ghost Yes',   webhook: 'flag_ghost_yes' },
+  { id: 'ooo',           icon: '⏰', label: 'Reschedule Nudge', webhook: 'reschedule_nudge' },
+  { id: 'escalate',      icon: '🔔', label: 'Escalate',         webhook: 'escalate_urgent' },
+  { id: 'draft',         icon: '✏️',  label: 'Generate Draft',   webhook: 'generate_draft', fullWidth: true }
+];
+
+let currentLead = 0;
+let firedButtons = {};
+let feedbackState = {};
+
+function selectConv(el, idx) {
+  document.querySelectorAll('.conv-item').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+  currentLead = idx;
+  firedButtons[idx] = firedButtons[idx] || {};
+  renderThread(idx);
+  renderPanel(idx);
+}
+
+function renderThread(idx) {
+  const lead = LEADS[idx];
+  document.getElementById('thread-subject').textContent = lead.subject;
+  document.getElementById('thread-participants').textContent = lead.participantDisplay;
+
+  const body = document.getElementById('thread-body');
+  body.innerHTML = lead.messages.map(m => `
+    <div class="email-msg">
+      <div class="msg-meta">
+        <div>
+          <div class="msg-from">${m.from}</div>
+          <div class="msg-to">To: ${m.to}</div>
+        </div>
+        <div class="msg-time-label">${m.time}</div>
+      </div>
+      <div class="msg-body">${m.body.replace(/\n/g, '<br>')}</div>
+    </div>
+  `).join('');
+}
+
+function renderPanel(idx) {
+  const lead = LEADS[idx];
+  const fired = firedButtons[idx] || {};
+  const pb = document.getElementById('panel-body');
+
+  pb.innerHTML = `
+    <!-- Lead card -->
+    <div class="section-label">Lead Context</div>
+    <div class="lead-card">
+      <div class="lead-card-header">
+        <div class="lead-avatar" style="background:${lead.avatarGradient}">${lead.initials}</div>
+        <div>
+          <div class="lead-name">${lead.name}</div>
+          <div class="lead-title">${lead.title}</div>
+        </div>
+      </div>
+      <div class="lead-meta">
+        <div class="lead-row"><span class="lead-key">Email</span><span class="lead-val">${lead.email}</span></div>
+        <div class="lead-row"><span class="lead-key">Sequence</span><span class="lead-val">${lead.sequence}</span></div>
+        <div class="lead-row"><span class="lead-key">Touchpoints</span><span class="lead-val">${lead.touchpoints}</span></div>
+        <div class="lead-row"><span class="lead-key">Last sent</span><span class="lead-val">${lead.lastOutreach}</span></div>
+        <div class="lead-row"><span class="lead-key">Status</span><span class="lead-val ${lead.statusColor}">${lead.status}</span></div>
+      </div>
+    </div>
+
+    ${lead.replyAll ? `
+    <div class="reply-all-banner">
+      <span class="reply-all-icon">⚠️</span>
+      <span><strong>Reply All detected</strong> — ${lead.participants.length} recipients on thread</span>
+    </div>
+    ` : ''}
+
+    <!-- Classification -->
+    <div class="section-label">AI Classification</div>
+    <div class="classification-card">
+      <div class="top-class">
+        <span class="top-class-label">${lead.topClass}</span>
+        <span class="top-class-score">${lead.topScore}%</span>
+      </div>
+      <div class="class-bars">
+        ${lead.classifications.map((c, i) => `
+          <div class="class-bar-row">
+            <span class="class-bar-name" title="${c.label}">${c.label}</span>
+            <div class="class-bar-track">
+              <div class="class-bar-fill" id="bar-${idx}-${i}" style="background:${c.color}"></div>
+            </div>
+            <span class="class-bar-pct">${c.score}%</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="section-label">Thread Summary</div>
+    <div class="summary-card">${lead.aiSummary}</div>
+
+    <!-- Actions -->
+    <div class="section-label">Actions</div>
+    <div class="actions-grid">
+      ${ACTIONS.map(a => `
+        <button
+          class="action-btn ${a.fullWidth ? 'full-width' : ''} ${fired[a.id] ? 'fired' : ''}"
+          id="btn-${idx}-${a.id}"
+          onclick="fireAction('${a.id}', '${a.webhook}', ${idx})"
+          ${fired[a.id] ? 'disabled' : ''}
+        >
+          <span class="action-icon">${fired[a.id] ? '✓' : a.icon}</span>
+          <span class="action-label">${fired[a.id] ? 'Sent' : a.label}</span>
+        </button>
+      `).join('')}
+    </div>
+
+    <!-- Feedback -->
+    <div class="section-label">Classification Feedback</div>
+    <div class="feedback-strip">
+      <strong>Was this classification correct?</strong>
+      Help the AI learn from your review.
+      <div class="feedback-btns">
+        <button class="feedback-btn ${feedbackState[idx] === 'yes' ? 'active' : ''}" onclick="giveFeedback(${idx}, 'yes')">👍 Correct</button>
+        <button class="feedback-btn ${feedbackState[idx] === 'no' ? 'active' : ''}" onclick="giveFeedback(${idx}, 'no')">👎 Wrong</button>
+      </div>
+    </div>
+
+    <div style="height:8px"></div>
+  `;
+
+  // Animate bars after render
+  requestAnimationFrame(() => {
+    lead.classifications.forEach((c, i) => {
+      const bar = document.getElementById(`bar-${idx}-${i}`);
+      if (bar) {
+        setTimeout(() => { bar.style.width = c.score + '%'; }, i * 40);
+      }
+    });
+  });
+}
+
+function fireAction(actionId, webhook, idx) {
+  const btn = document.getElementById(`btn-${idx}-${actionId}`);
+  if (!btn || btn.disabled) return;
+
+  btn.disabled = true;
+  btn.classList.add('loading');
+
+  // Simulate HMAC-signed webhook call
+  const payload = {
+    webhook,
+    leadEmail: LEADS[idx].email,
+    leadName: LEADS[idx].name,
+    classification: LEADS[idx].topClass,
+    confidence: LEADS[idx].topScore,
+    timestamp: Date.now(),
+    signature: 'hmac_sha256_' + Math.random().toString(36).substr(2, 12)
+  };
+
+  console.log('Webhook fired:', payload);
+
+  setTimeout(() => {
+    btn.classList.remove('loading');
+    firedButtons[idx][actionId] = true;
+    btn.classList.add('fired');
+    btn.querySelector('.action-icon').textContent = '✓';
+    btn.querySelector('.action-label').textContent = 'Sent';
+    showToast(`✓ Webhook fired: ${webhook}`, 'success');
+  }, 800);
+}
+
+function giveFeedback(idx, val) {
+  feedbackState[idx] = val;
+  document.querySelectorAll('.feedback-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  const msg = val === 'yes' ? '✓ Feedback recorded — model will reinforce this classification' : '✓ Feedback recorded — correction queued for KB review';
+  showToast(msg, val === 'yes' ? 'success' : 'warn');
+}
+
+function triggerReplyAll() {
+  const lead = LEADS[currentLead];
+  if (lead.replyAll) {
+    document.getElementById('modal-recipients').textContent = lead.participants.join('\n');
+    document.getElementById('replyAllModal').classList.add('visible');
+  } else {
+    showToast('Single recipient — no Reply All risk', 'success');
+  }
+}
+
+function closeReplyAllModal() {
+  document.getElementById('replyAllModal').classList.remove('visible');
+}
+
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// Init
+firedButtons[0] = {};
+renderThread(0);
+renderPanel(0);
+</script>
+</body>
+</html>
